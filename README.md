@@ -114,6 +114,8 @@ The schedule is `0 */6 * * *` (every six hours, UTC), with manual `workflow_disp
 
 ## Known limitations
 
+- The web app remains on Next.js 14.2.35 to keep the upgrade within the 14.2 line. This does **not** resolve all known security advisories: some remaining Next.js fixes are only published on newer major releases. Scoped same-major dependency overrides patch PostCSS and the high-severity Glob CLI issue; run `npm audit` to inspect the remaining findings. [Dependency pins and overrides](apps/web/package.json), [Next.js advisory](https://github.com/vercel/next.js/security/advisories/GHSA-2464-fhr4-w9xw).
+
 - Production defaults use heuristic NLP and heuristic embeddings, so classification and clustering quality are limited. No accuracy or latency benchmark is claimed.
 - The configured pipeline cadence is six hours; browser polling every 60 seconds does not ingest new articles. Intelligence panels currently load on mount. Scheduled runs and upstream sources can fail or be delayed.
 - SSE is still available in the API, but its event bus is process-local and connections have finite serverless lifetimes. The dashboard uses polling instead. [Event bus](apps/api/src/events/bus.py), [stream route](apps/api/src/routes/stream.py).
