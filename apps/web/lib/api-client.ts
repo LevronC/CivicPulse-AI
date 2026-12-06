@@ -36,7 +36,12 @@ class ApiError extends Error {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const url = `${API_BASE}${path}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15_000);
+  try {
   const res = await fetch(url, {
+    signal: controller.signal,
+    cache: "no-store",
     ...init,
     headers: {
       "Content-Type": "application/json",
@@ -53,7 +58,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     );
   }
 
-  return res.json() as Promise<T>;
+  return await res.json() as T;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export const api = {

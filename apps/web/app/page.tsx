@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { EventFilters } from "../lib/types";
 import { useEvents } from "../features/events/hooks/use-events";
-import { useEventStream } from "../features/events/hooks/use-event-stream";
+import { FeedStatus, FeedEmptyState } from "../features/events/components/feed-status";
 import { useIntelligence } from "../features/intelligence/hooks/use-intelligence";
 import { EventCard } from "../features/events/components/event-card";
 import { EventFilterBar } from "../features/events/components/event-filters";
@@ -15,12 +15,11 @@ import { SentimentSnapshot } from "../features/dashboard/components/sentiment-sn
 import { StatsBar } from "../features/dashboard/components/stats-bar";
 import { GeoPanel } from "../features/dashboard/components/geo-panel";
 import { LoadingSpinner } from "../ui/loading";
-import { ErrorState, EmptyState } from "../ui/error-state";
+import { ErrorState } from "../ui/error-state";
 
 export default function DashboardPage() {
   const [filters, setFilters] = useState<EventFilters>({});
   const { events, total, loading, error, refetch } = useEvents(filters);
-  const { connected } = useEventStream();
   const intelligence = useIntelligence();
 
   return (
@@ -29,13 +28,14 @@ export default function DashboardPage() {
         <div>
           <h2 className="text-xl font-bold">Event Dashboard</h2>
           <p className="text-sm text-gray-400 mt-0.5">
-            Live intelligence feed for global events
+            Event intelligence from configured news sources
           </p>
         </div>
         <EventFilterBar filters={filters} onChange={setFilters} />
       </div>
 
-      <StatsBar events={events} total={total} connected={connected} />
+      <FeedStatus events={events} />
+      <StatsBar events={events} total={total} connected={false} />
 
       <section className="grid gap-4 lg:grid-cols-3">
         <div className="rounded-xl border border-gray-800 bg-gray-950/50 p-4">
@@ -87,7 +87,7 @@ export default function DashboardPage() {
             {loading && <LoadingSpinner text="Loading events..." />}
             {error && <ErrorState message={error} onRetry={refetch} />}
             {!loading && !error && events.length === 0 && (
-              <EmptyState message="No events match your filters." />
+              <FeedEmptyState filtered={Boolean(filters.topic || filters.sentiment || filters.min_impact)} />
             )}
             {!loading && !error && events.length > 0 && (
               <div className="grid gap-3 sm:grid-cols-2">

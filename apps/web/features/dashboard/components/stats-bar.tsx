@@ -3,7 +3,6 @@ import type { EventSummary } from "../../../lib/types";
 export function StatsBar({
   events,
   total,
-  connected,
 }: {
   events: EventSummary[];
   total: number;
@@ -28,9 +27,9 @@ export function StatsBar({
       <StatCard label="Avg Impact" value={avgImpact.toFixed(1)} />
       <StatCard label="Dominant Topic" value={dominantTopic} />
       <StatCard
-        label="Stream"
-        value={connected ? "Live" : "Offline"}
-        valueColor={connected ? "text-green-400" : "text-red-400"}
+        label="Refresh"
+        value="Every 60s"
+        valueColor="text-gray-400"
       />
     </div>
   );
