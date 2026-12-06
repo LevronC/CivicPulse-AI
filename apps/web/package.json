@@ -6,32 +6,30 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "test": "node --test tests/*.test.cjs"
+    "lint": "eslint . --max-warnings=0",
+    "test": "node --test tests/*.test.cjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "autoprefixer": "^10.5.0",
-    "next": "14.2.35",
+    "geist": "^1.7.1",
+    "next": "16.5.0",
     "postcss": "^8.5.15",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "tailwindcss": "^3.4.19"
   },
   "devDependencies": {
-    "@types/node": "20.14.10",
-    "@types/react": "18.3.3",
-    "@types/react-dom": "18.3.0",
-    "eslint": "8.57.0",
-    "eslint-config-next": "14.2.35",
-    "react-test-renderer": "^18.3.1",
+    "@playwright/test": "1.65.2",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.0",
+    "react-test-renderer": "19.3.1",
     "typescript": "5.5.4"
   },
-  "overrides": {
-    "next": {
-      "postcss": "8.5.34"
-    },
-    "@next/eslint-plugin-next": {
-      "glob": "10.5.0"
-    }
+  "engines": {
+    "node": "24.x"
   }
 }
