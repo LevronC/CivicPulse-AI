@@ -43,7 +43,7 @@ class GraphRepository:
         """Bulk lifecycle maintenance without loading the full graph."""
         from src.repositories.db_models import EventRow
         from src.services.graph.lifecycle import LifecycleConfig
-        config = LifecycleConfig()
+        config = LifecycleConfig.from_settings()
         now = datetime.now(timezone.utc)
         last = func.coalesce(EventRow.last_article_at, EventRow.updated_at)
         self._session.execute(

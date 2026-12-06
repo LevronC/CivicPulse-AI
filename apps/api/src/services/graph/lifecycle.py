@@ -55,6 +55,13 @@ class LifecycleConfig:
     archive_hours: float = 168.0
     temporal_decay_hours: float = 48.0
 
+    @classmethod
+    def from_settings(cls) -> "LifecycleConfig":
+        from src.config import get_settings
+
+        settings = get_settings().graph
+        return cls(stale_hours=settings.stale_hours, archive_hours=settings.archive_hours)
+
 
 class EventLifecycleEngine:
     def __init__(
@@ -69,7 +76,7 @@ class EventLifecycleEngine:
         self._articles = article_repo
         self._events = event_repo
         self._graph = graph_repo
-        self._config = config or LifecycleConfig()
+        self._config = config or LifecycleConfig.from_settings()
         self._scorer = scorer or ImpactScorer()
         self._ranker = ranker or EventRankingEngine()
         self._decay_seconds = self._config.temporal_decay_hours * 3600.0

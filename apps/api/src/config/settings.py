@@ -11,7 +11,7 @@ preventing runtime surprises from misconfigured deployments.
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings
 
 from src.config.database_url import normalize_database_url, resolve_database_url
@@ -104,7 +104,14 @@ class GraphSettings(BaseSettings):
     graph_mode: bool = Field(default=True, alias="GRAPH_MODE")
     attach_threshold: float = Field(default=0.40, alias="GRAPH_ATTACH_THRESHOLD")
     merge_threshold: float = Field(default=0.72, alias="GRAPH_MERGE_THRESHOLD")
-    stale_hours: float = Field(default=72.0, alias="GRAPH_STALE_HOURS")
+    stale_hours: float = Field(default=72.0, gt=0, alias="GRAPH_STALE_HOURS")
+    archive_hours: float = Field(default=168.0, gt=0, alias="GRAPH_ARCHIVE_HOURS")
+
+    @model_validator(mode="after")
+    def validate_lifecycle_thresholds(self) -> "GraphSettings":
+        if self.archive_hours <= self.stale_hours:
+            raise ValueError("GRAPH_ARCHIVE_HOURS must be greater than GRAPH_STALE_HOURS")
+        return self
 
     model_config = {
         "populate_by_name": True,
@@ -132,7 +139,7 @@ class Settings(BaseSettings):
     redis: RedisSettings = RedisSettings()
     nlp: NlpSettings = NlpSettings()
     sources: SourceSettings = SourceSettings()
-    graph: GraphSettings = GraphSettings()
+    graph: GraphSettings = Field(default_factory=GraphSettings)
     api: ApiSettings = ApiSettings()
 
     model_config = {
