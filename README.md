@@ -52,10 +52,10 @@ The **production configuration in this repository selects heuristic embeddings**
 | API | FastAPI, Pydantic, SQLAlchemy ([dependencies](apps/api/requirements-vercel.txt)) |
 | Data | PostgreSQL; Neon/Vercel connection URL support ([URL normalization](apps/api/src/config/database_url.py), [sessions](apps/api/src/repositories/database.py)) |
 | NLP | Heuristic defaults; optional sentence-transformers ([model manager](apps/api/src/services/enrichment/models/manager.py)) |
-| Web | Next.js 14, React, TypeScript, Tailwind CSS ([package.json](apps/web/package.json)) |
+| Web | Next.js 16, React 19, TypeScript, Tailwind CSS, Node 24 ([package.json](apps/web/package.json)) |
 | Refresh | GitHub Actions calling synchronous batch endpoints ([workflow](.github/workflows/refresh-data.yml)) |
 | Deployment | Vercel ASGI API entry point and Next.js proxy ([entry point](apps/api/api/index.py), [proxy](apps/web/app/api/[...path]/route.ts)) |
-| Checks | pytest, web regression tests, ESLint, Next.js build ([CI](.github/workflows/ci.yml)) |
+| Checks | pytest, web regression tests, ESLint 9 flat config, Next.js build ([CI](.github/workflows/ci.yml)) |
 
 Redis and MinIO are not required by the scheduled refresh path. Redis is referenced by the optional Celery backend in [celery_app.py](apps/api/src/workers/celery_app.py); Docker infrastructure is defined separately in [docker-compose.yml](docker-compose.yml).
 
@@ -72,7 +72,7 @@ Redis and MinIO are not required by the scheduled refresh path. Redis is referen
 
 ## Local development
 
-The CI configuration uses Python 3.11 and Node.js 20. From the repository root:
+The CI configuration uses Python 3.11 and Node.js 24 (see `apps/web/.nvmrc`). From the repository root:
 
 ```bash
 cp .env.example .env
@@ -114,7 +114,7 @@ The schedule is `0 */6 * * *` (every six hours, UTC), with manual `workflow_disp
 
 ## Known limitations
 
-- The web app remains on Next.js 14.2.35 to keep the upgrade within the 14.2 line. This does **not** resolve all known security advisories: some remaining Next.js fixes are only published on newer major releases. Scoped same-major dependency overrides patch PostCSS and the high-severity Glob CLI issue; run `npm audit` to inspect the remaining findings. [Dependency pins and overrides](apps/web/package.json), [Next.js advisory](https://github.com/vercel/next.js/security/advisories/GHSA-2464-fhr4-w9xw).
+- The web app runs Next.js 16 and React 19 on Node 24. `npm audit` reports 0 vulnerabilities.
 
 - Production defaults use heuristic NLP and heuristic embeddings, so classification and clustering quality are limited. No accuracy or latency benchmark is claimed.
 - The configured pipeline cadence is six hours; browser polling every 60 seconds does not ingest new articles. Intelligence panels currently load on mount. Scheduled runs and upstream sources can fail or be delayed.
