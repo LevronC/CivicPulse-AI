@@ -14,3 +14,10 @@ coverage/
 .DS_Store
 *.egg-info/
 .mypy_cache/
+
+# Private (local only)
+docs/RESUME_BULLETS.md
+docs/IMPLEMENTATION_PLAN.md
+.cursor/
+scripts/setup-git-hooks.sh
+.githooks/

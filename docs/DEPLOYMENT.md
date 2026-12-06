@@ -1,6 +1,5 @@
 # Deployment
 
-Detailed execution plan: see `docs/IMPLEMENTATION_PLAN.md`.
 
 ## Architecture on Vercel
 

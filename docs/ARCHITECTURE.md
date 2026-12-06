@@ -1,6 +1,5 @@
 # Architecture
 
-Detailed execution plan: see `docs/IMPLEMENTATION_PLAN.md`.
 
 ## Data flow
 1. Ingestion workers fetch source articles.

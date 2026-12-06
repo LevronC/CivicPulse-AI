@@ -73,7 +73,6 @@ git clone https://github.com/LevronC/CivicPulse-AI.git
 cd CivicPulse-AI
 
 cp .env.example .env
-scripts/setup-git-hooks.sh   # optional: enforce human-only commit attribution
 ```
 
 ### 2. Start infrastructure
@@ -236,7 +235,6 @@ Or run the SQL file against your local Postgres instance directly.
 
 - [Architecture](docs/ARCHITECTURE.md) — data flow and component boundaries
 - [Architecture diagrams](docs/ARCHITECTURE_DIAGRAMS.md) — mermaid pipeline, graph, and intelligence pathways
-- [Implementation plan](docs/IMPLEMENTATION_PLAN.md) — phased delivery checklist
 - [Deployment](docs/DEPLOYMENT.md) — production deployment notes
 
 ## License
