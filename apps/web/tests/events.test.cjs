@@ -4,7 +4,8 @@ const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const renderer = require('react-test-renderer');
 const load = require('./load-ts.cjs');
-const { act } = renderer;
+const { act } = React;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const { FeedStatus, FeedEmptyState } = load('features/events/components/feed-status.tsx');
 
 test('empty feed explains cadence and filtered empty state is distinct', () => {

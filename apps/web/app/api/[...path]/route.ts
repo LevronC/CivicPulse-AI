@@ -71,24 +71,24 @@ async function proxy(req: NextRequest, path: string[]): Promise<Response> {
   });
 }
 
-type RouteContext = { params: { path: string[] } };
+type RouteContext = { params: Promise<{ path: string[] }> };
 
 export async function GET(req: NextRequest, ctx: RouteContext) {
-  return proxy(req, ctx.params.path);
+  return proxy(req, (await ctx.params).path);
 }
 
 export async function POST(req: NextRequest, ctx: RouteContext) {
-  return proxy(req, ctx.params.path);
+  return proxy(req, (await ctx.params).path);
 }
 
 export async function PUT(req: NextRequest, ctx: RouteContext) {
-  return proxy(req, ctx.params.path);
+  return proxy(req, (await ctx.params).path);
 }
 
 export async function PATCH(req: NextRequest, ctx: RouteContext) {
-  return proxy(req, ctx.params.path);
+  return proxy(req, (await ctx.params).path);
 }
 
 export async function DELETE(req: NextRequest, ctx: RouteContext) {
-  return proxy(req, ctx.params.path);
+  return proxy(req, (await ctx.params).path);
 }
