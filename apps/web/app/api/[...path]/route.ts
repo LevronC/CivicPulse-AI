@@ -24,10 +24,8 @@ async function proxy(req: NextRequest, path: string[]): Promise<Response> {
     headers.set("content-type", contentType);
   }
 
-  const apiKey = process.env.API_KEY;
-  if (apiKey && !req.headers.get("x-api-key")) {
-    headers.set("x-api-key", apiKey);
-  }
+  const apiKey = req.headers.get("x-api-key");
+  if (apiKey) headers.set("x-api-key", apiKey);
 
   const accept = req.headers.get("accept");
   if (accept) {

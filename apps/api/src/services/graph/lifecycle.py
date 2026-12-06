@@ -411,7 +411,7 @@ class EventLifecycleEngine:
         )
 
     def _load_cluster_articles(self, article_ids: list[str]) -> list[ArticleEnriched]:
-        enriched = self._articles.get_all_enriched()
+        enriched = self._articles.get_all_enriched(article_ids=article_ids)
         by_id = {a.id: a for a in enriched}
         return [by_id[aid] for aid in article_ids if aid in by_id]
 

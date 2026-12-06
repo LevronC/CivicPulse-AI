@@ -8,7 +8,7 @@ of truth. POST /events/rebuild delegates to graph sync + projection
 instead of the legacy batch EventBuilder.
 """
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from src.config import get_settings
@@ -22,7 +22,6 @@ from src.repositories.article_repo import ArticleRepository
 from src.repositories.database import DatabaseSession
 from src.repositories.event_repo import EventRepository
 from src.repositories.graph_repo import GraphRepository
-from src.services.events import EventBuilder
 from src.services.graph import EventGraphService
 
 router = APIRouter(prefix="/events", tags=["events"])
@@ -38,47 +37,22 @@ def _graph_service(session: Session) -> EventGraphService:
 
 
 @router.post("/rebuild", dependencies=[Depends(require_api_key)])
-def rebuild_events(session: Session = Depends(DatabaseSession)) -> dict:
-    settings = get_settings()
-
-    if settings.graph.graph_mode:
-        service = _graph_service(session)
-        graph_result = service.process_unlinked_articles(limit=500)
-        projection = service.reconcile_projection()
-
-        if graph_result.mutations:
-            bus = get_event_bus()
-            for mutation in graph_result.mutations:
-                bus.publish(f"graph.{mutation.mutation_type.value}", mutation.model_dump())
-
-        return {
-            "mode": "graph",
-            "message": "Batch rebuild is disabled. Ran graph sync + projection instead.",
-            "use_instead": "/intelligence/sync",
-            "graph": graph_result.model_dump(),
-            "projection": {
-                "orphans_removed": projection.orphans_removed,
-                "events_synced": projection.events_synced,
-                "graph_event_count": projection.graph_event_count,
-            },
-        }
-
-    article_repo = ArticleRepository(session)
-    event_repo = EventRepository(session)
-    builder = EventBuilder(article_repo=article_repo, event_repo=event_repo)
-    result = builder.rebuild()
-
-    if result.events_created > 0:
-        bus = get_event_bus()
-        events = event_repo.list_events(PaginationParams(offset=0, limit=100))
-        for event in events.items:
-            bus.publish("event.created", event.model_dump())
-
+def rebuild_events(
+    session: Session = Depends(DatabaseSession),
+    limit: int = Query(default=5, ge=1, le=25),
+) -> dict:
+    if not get_settings().graph.graph_mode:
+        raise HTTPException(status_code=409, detail="Enable GRAPH_MODE for incremental refresh")
+    service = _graph_service(session)
+    result = service.process_unlinked_articles(limit=limit, maintenance=False)
+    graph = GraphRepository(session)
+    graph.decay_events()
+    for mutation in result.mutations:
+        get_event_bus().publish(f"graph.{mutation.mutation_type.value}", mutation.model_dump())
     return {
-        "mode": "batch",
-        "events_created": result.events_created,
-        "articles_clustered": result.articles_clustered,
-        "clusters_formed": result.clusters_formed,
+        "mode": "graph",
+        "graph": result.model_dump(),
+        "has_more": bool(graph.get_unlinked_article_ids(limit=1)),
     }
 
 

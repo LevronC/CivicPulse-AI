@@ -1,10 +1,7 @@
-"""
-API key authentication dependency.
+"""Fail-closed API-key authentication for mutating endpoints."""
 
-This is a baseline auth mechanism for protecting mutating endpoints.
-It will be replaced by JWT-based auth in the production hardening phase,
-but the interface (FastAPI dependency) remains the same.
-"""
+import hmac
+import os
 
 from fastapi import Header, HTTPException
 
@@ -12,6 +9,9 @@ from src.config import get_settings
 
 
 def require_api_key(x_api_key: str = Header(default="")) -> None:
-    expected = get_settings().api.api_key
-    if not x_api_key or x_api_key != expected:
+    production = bool(os.getenv("VERCEL")) or os.getenv("ENVIRONMENT", "").lower() == "production" or os.getenv("VERCEL_ENV") == "production"
+    expected = os.getenv("API_KEY", "").strip() if production else get_settings().api.api_key
+    if not expected or (production and expected == "dev-api-key"):
+        raise HTTPException(status_code=503, detail="API authentication is not configured")
+    if not x_api_key or not hmac.compare_digest(x_api_key, expected):
         raise HTTPException(status_code=401, detail="Invalid or missing API key")

@@ -166,11 +166,68 @@ class TaskExecutor:
         self._pool.shutdown(wait=wait)
 
 
-_executor: TaskExecutor | None = None
+class CeleryTaskExecutor:
+    def submit(self, task: Task) -> str:
+        # Import celery tasks inside to avoid circular dependencies
+        from src.workers.celery_tasks import run_enrichment_task, run_rebuild_task, run_full_pipeline_task
+
+        name = task.name
+        if name == "enrichment":
+            async_res = run_enrichment_task.delay()
+        elif name == "rebuild":
+            async_res = run_rebuild_task.delay()
+        elif name == "full_pipeline":
+            async_res = run_full_pipeline_task.delay()
+        else:
+            raise ValueError(f"Unknown task name: {name}")
+
+        logger.info("Task submitted to Celery", extra={"task_id": async_res.id, "task_name": name})
+        return async_res.id
+
+    def get_status(self, task_id: str) -> Optional[TaskRecord]:
+        from celery.result import AsyncResult
+        from src.workers.celery_app import celery_app
+        res = AsyncResult(task_id, app=celery_app)
+
+        status_map = {
+            "PENDING": TaskStatus.PENDING,
+            "STARTED": TaskStatus.RUNNING,
+            "SUCCESS": TaskStatus.COMPLETED,
+            "FAILURE": TaskStatus.FAILED,
+        }
+
+        mapped_status = status_map.get(res.state, TaskStatus.PENDING)
+
+        result_data = None
+        error_msg = None
+        if res.state == "SUCCESS":
+            result_data = res.result
+        elif res.state == "FAILURE":
+            error_msg = str(res.result)
+
+        return TaskRecord(
+            task_id=task_id,
+            task_name="celery_task",
+            status=mapped_status,
+            submitted_at=datetime.now(timezone.utc), # Note: accurate submitted_at requires db tracking
+            result=TaskResult(status=mapped_status, data=result_data, error=error_msg) if res.ready() else None
+        )
+
+    def list_tasks(self, limit: int = 20) -> list[dict[str, Any]]:
+        # In a real Celery app, listing all tasks requires flower or querying the backend DB
+        # Returning empty for now as it's not feasible without a dedicated task DB table
+        return []
+
+    def shutdown(self, wait: bool = True) -> None:
+        pass
+
+
+_executor: TaskExecutor | CeleryTaskExecutor | None = None
 
 
 def get_executor() -> TaskExecutor:
     global _executor
     if _executor is None:
-        _executor = TaskExecutor()
+        import os
+        _executor = CeleryTaskExecutor() if os.getenv("WORKER_BACKEND") == "celery" else TaskExecutor()
     return _executor

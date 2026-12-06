@@ -10,9 +10,9 @@ domain contracts.
 
 import hashlib
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, case, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -38,6 +38,23 @@ logger = get_logger("repo.graph")
 class GraphRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
+
+    def decay_events(self) -> None:
+        """Bulk lifecycle maintenance without loading the full graph."""
+        from src.repositories.db_models import EventRow
+        from src.services.graph.lifecycle import LifecycleConfig
+        config = LifecycleConfig()
+        now = datetime.now(timezone.utc)
+        last = func.coalesce(EventRow.last_article_at, EventRow.updated_at)
+        self._session.execute(
+            update(EventRow)
+            .where(EventRow.lifecycle.in_(["active", "stale"]))
+            .where(last <= now - timedelta(hours=config.stale_hours))
+            .values(lifecycle=case(
+                (last <= now - timedelta(hours=config.archive_hours), "archived"),
+                else_="stale",
+            ))
+        )
 
     def upsert_entity(self, name: str, entity_type: str = "unknown") -> EntityRecord:
         normalized = name.strip().lower()

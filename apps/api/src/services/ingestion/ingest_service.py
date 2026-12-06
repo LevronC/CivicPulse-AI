@@ -26,6 +26,8 @@ class IngestionResult:
     accepted: int
     deduplicated: int
     failed: int
+    has_more: bool = False
+    source_failures: int = 0
 
 
 class IngestionService:
@@ -33,7 +35,7 @@ class IngestionService:
         self._repo = repo
         self._sources = sources
 
-    def run(self) -> IngestionResult:
+    def run(self, limit: int = 25) -> IngestionResult:
         """
         Execute one ingestion cycle across all configured sources.
 
@@ -42,6 +44,7 @@ class IngestionService:
         with enough context for dead-letter replay.
         """
         all_articles: list[ArticleCreate] = []
+        source_failures = 0
         for source in self._sources:
             try:
                 batch = source.fetch()
@@ -51,15 +54,23 @@ class IngestionService:
                     extra={"source": source.source_name, "count": len(batch)},
                 )
             except Exception:
+                source_failures += 1
                 logger.exception("Source fetch failed", extra={"source": source.source_name})
 
         accepted = 0
         deduplicated = 0
         failed = 0
 
+        has_more = False
         for article in all_articles:
             try:
                 article_id = generate_article_id(article.url, article.title)
+                if accepted >= limit:
+                    if not self._repo.exists(article_id):
+                        has_more = True
+                        break
+                    deduplicated += 1
+                    continue
                 inserted = self._repo.insert_article(article_id, article.model_dump())
                 if inserted:
                     accepted += 1
@@ -77,6 +88,8 @@ class IngestionService:
             accepted=accepted,
             deduplicated=deduplicated,
             failed=failed,
+            has_more=has_more,
+            source_failures=source_failures,
         )
         logger.info("Ingestion cycle complete", extra={"result": result.__dict__})
         return result

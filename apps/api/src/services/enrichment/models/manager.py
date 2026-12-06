@@ -158,14 +158,58 @@ def get_model_manager() -> ModelManager:
     return _manager
 
 
+def _register_openai(manager: ModelManager) -> None:
+    from src.config import get_settings
+    from src.services.enrichment.models.openai_backend import (
+        OpenAIStructuredBackend,
+        OpenAIEmbeddingBackend,
+    )
+
+    settings = get_settings()
+
+    summarization_schema = {
+        "type": "object",
+        "properties": {"summary": {"type": "string"}},
+        "required": ["summary"],
+        "additionalProperties": False,
+    }
+
+    topic_schema = {
+        "type": "object",
+        "properties": {"topic": {"type": "string", "enum": ["politics", "economics", "conflict", "disaster", "technology", "other"]}},
+        "required": ["topic"],
+        "additionalProperties": False,
+    }
+
+    sentiment_schema = {
+        "type": "object",
+        "properties": {"sentiment": {"type": "string", "enum": ["positive", "neutral", "negative"]}},
+        "required": ["sentiment"],
+        "additionalProperties": False,
+    }
+
+    entity_schema = {
+        "type": "object",
+        "properties": {"entities": {"type": "array", "items": {"type": "string"}}},
+        "required": ["entities"],
+        "additionalProperties": False,
+    }
+
+    manager.register("summarization", lambda: OpenAIStructuredBackend("Summarize the text in one short sentence.", summarization_schema))
+    manager.register("topic_classification", lambda: OpenAIStructuredBackend("Classify the primary topic of the text.", topic_schema))
+    manager.register("sentiment", lambda: OpenAIStructuredBackend("Classify the overall sentiment of the text.", sentiment_schema))
+    manager.register("entity_extraction", lambda: OpenAIStructuredBackend("Extract the named entities explicitly mentioned in the text.", entity_schema))
+
+    manager.register("embedding", lambda: OpenAIEmbeddingBackend(settings.nlp.embedding_model))
+
+
 def _register_defaults(manager: ModelManager) -> None:
     """
     Register model backends based on deployment configuration.
 
-    Heuristic backends are used by default for stages where no
-    transformer model is configured. The embedding stage uses
-    sentence-transformers when available (which is always in
-    production) to produce semantically meaningful vectors.
+    The four text stages default to heuristics. Embeddings use the
+    configured sentence-transformer when its package is installed;
+    otherwise they fall back to the heuristic backend.
     """
     from src.config import get_settings
     from src.services.enrichment.models.heuristic import (
@@ -177,6 +221,11 @@ def _register_defaults(manager: ModelManager) -> None:
     )
 
     settings = get_settings()
+    import os
+    from importlib.util import find_spec
+    if os.getenv("NLP_BACKEND") == "openai":
+        _register_openai(manager)
+        return
 
     manager.register("summarization", lambda: heuristic_summarization_backend)
     manager.register("topic_classification", lambda: heuristic_topic_backend)
@@ -184,7 +233,7 @@ def _register_defaults(manager: ModelManager) -> None:
     manager.register("entity_extraction", lambda: heuristic_entity_backend)
 
     embedding_model = settings.nlp.embedding_model
-    if embedding_model != "heuristic":
+    if embedding_model != "heuristic" and find_spec("sentence_transformers") is not None:
         from src.services.enrichment.models.transformers import (
             SentenceTransformerEmbeddingBackend,
         )

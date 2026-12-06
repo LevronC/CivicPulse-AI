@@ -48,7 +48,7 @@ class ArticleRepository:
                 published_at=data["published_at"],
                 language=data.get("language", "en"),
             )
-            .on_conflict_do_nothing(index_elements=["id"])
+            .on_conflict_do_nothing()
         )
         result = self._session.execute(stmt)
         inserted = (result.rowcount or 0) > 0
@@ -120,7 +120,7 @@ class ArticleRepository:
         self._session.execute(stmt)
         logger.info("Enrichment saved", extra={"article_id": article_id})
 
-    def get_all_enriched(self) -> list[ArticleEnriched]:
+    def get_all_enriched(self, article_ids: list[str] | None = None) -> list[ArticleEnriched]:
         """
         Load all enriched articles for clustering.
 
@@ -131,6 +131,8 @@ class ArticleRepository:
         stmt = select(ArticleRow, EnrichmentRow).join(
             EnrichmentRow, ArticleRow.id == EnrichmentRow.article_id
         )
+        if article_ids is not None:
+            stmt = stmt.where(ArticleRow.id.in_(article_ids))
         rows = self._session.execute(stmt).all()
         return [
             ArticleEnriched(

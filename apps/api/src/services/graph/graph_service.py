@@ -66,7 +66,7 @@ class EventGraphService:
     def _graph_only(self) -> bool:
         return get_settings().graph.graph_mode
 
-    def process_unlinked_articles(self, limit: int = 50) -> ProcessResult:
+    def process_unlinked_articles(self, limit: int = 50, *, maintenance: bool = True) -> ProcessResult:
         """
         Process enriched articles not yet linked to the event graph.
 
@@ -75,13 +75,13 @@ class EventGraphService:
         """
         unlinked_ids = self._graph.get_unlinked_article_ids(limit=limit)
         if not unlinked_ids:
-            decay_mutations = self._lifecycle.apply_decay()
+            decay_mutations = self._lifecycle.apply_decay() if maintenance else []
             return ProcessResult(
                 articles_processed=0,
                 events_decayed=len(decay_mutations),
             )
 
-        enriched = self._articles.get_all_enriched()
+        enriched = self._articles.get_all_enriched(article_ids=unlinked_ids)
         by_id = {a.id: a for a in enriched}
 
         result = ProcessResult()
@@ -102,11 +102,11 @@ class EventGraphService:
                 elif m.mutation_type.value == "split":
                     result.events_split += 1
 
-        decay_mutations = self._lifecycle.apply_decay()
+        decay_mutations = self._lifecycle.apply_decay() if maintenance else []
         result.events_decayed = len(decay_mutations)
         result.mutations.extend(decay_mutations)
 
-        if self._graph_only():
+        if maintenance and self._graph_only():
             self.reconcile_projection()
             self.strengthen_similarity_edges()
 

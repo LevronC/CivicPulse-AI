@@ -41,14 +41,15 @@ def build_source_adapters(
     *,
     http_client: HttpClient | None = None,
     rate_limiter: RateLimiter | None = None,
+    bounded: bool = False,
 ) -> list[SourceAdapter]:
     """Build source adapters enabled by deployment configuration."""
 
     sources = settings.sources
     retry_policy = RetryPolicy(
-        attempts=sources.retry_attempts,
+        attempts=1 if bounded else sources.retry_attempts,
         backoff_seconds=sources.retry_backoff_seconds,
-        timeout_seconds=sources.request_timeout_seconds,
+        timeout_seconds=min(sources.request_timeout_seconds, 5.0) if bounded else sources.request_timeout_seconds,
     )
     client = http_client or RequestHttpClient(retry_policy=retry_policy)
     limiter = rate_limiter or NoopRateLimiter()
@@ -58,13 +59,10 @@ def build_source_adapters(
 
     if "rss" in enabled:
         if sources.rss_feeds:
-            adapters.append(
-                RssSourceAdapter(
-                    feed_urls=sources.rss_feeds,
-                    http_client=client,
-                    rate_limiter=limiter,
-                )
-            )
+            for feed in sources.rss_feeds:
+                adapters.append(RssSourceAdapter(
+                    feed_urls=[feed], http_client=client, rate_limiter=limiter,
+                ))
         else:
             logger.warning("RSS provider enabled without RSS_FEEDS")
 
@@ -97,7 +95,11 @@ def build_source_adapters(
             )
         )
 
-    if "mock" in enabled or not adapters:
+    import os
+    production = bool(os.getenv("VERCEL")) or settings.environment == "production"
+    if production and "mock" in enabled:
+        raise ValueError("Mock sources are disabled in production; configure RSS_FEEDS and SOURCE_PROVIDERS")
+    if not production and ("mock" in enabled or not adapters):
         adapters.append(MockSourceAdapter())
 
     logger.info(

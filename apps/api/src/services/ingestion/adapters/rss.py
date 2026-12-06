@@ -64,6 +64,7 @@ class RssSourceAdapter(SourceAdapter):
 
     def fetch(self) -> list[ArticleCreate]:
         articles: list[ArticleCreate] = []
+        failures = 0
         for feed_url in self._feed_urls:
             self._rate_limiter.wait(
                 RateLimitContext(provider=self.source_name, operation="fetch_feed")
@@ -72,7 +73,10 @@ class RssSourceAdapter(SourceAdapter):
                 xml_text = self._http_client.get_text(feed_url)
                 articles.extend(self._parse_feed(xml_text, feed_url))
             except Exception:
+                failures += 1
                 logger.exception("RSS feed fetch failed", extra={"feed_url": feed_url})
+        if failures and failures == len(self._feed_urls):
+            raise RuntimeError("All RSS feeds failed")
         return articles
 
     def _parse_feed(self, xml_text: str, feed_url: str) -> list[ArticleCreate]:

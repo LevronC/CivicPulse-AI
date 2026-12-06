@@ -1,0 +1,21 @@
+name: Refresh live demo data
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: live-demo-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ingest, enrich, and rebuild in batches
+        env:
+          CIVICPULSE_API_URL: ${{ secrets.CIVICPULSE_API_URL }}
+          CIVICPULSE_API_KEY: ${{ secrets.CIVICPULSE_API_KEY }}
+        run: bash scripts/refresh-data.sh

@@ -55,6 +55,7 @@ class NlpSettings(BaseSettings):
     ner_model: str = Field(default="heuristic", alias="HF_MODEL_NER")
     embedding_model: str = Field(default="all-MiniLM-L6-v2", alias="EMBEDDING_MODEL")
     embedding_dims: int = Field(default=384, alias="EMBEDDING_DIMS")
+    openai_api_key: str | None = Field(default=None, alias="OPENAI_API_KEY")
 
 
 class SourceSettings(BaseSettings):
