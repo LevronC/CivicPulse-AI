@@ -15,8 +15,11 @@ export function GeoPanel({ events }: { events: EventSummary[] }) {
   return (
     <div className="rounded-lg border border-gray-800 bg-gray-900/50 p-4">
       <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">
-        Event Locations
+        Demo locations
       </h3>
+      <p role="note" className="mb-3 text-xs text-gray-400">
+        Demo locations: coordinates are topic-based placeholders, not actual event locations.
+      </p>
       <div className="space-y-2 max-h-48 overflow-y-auto">
         {events.map((e) => (
           <div
